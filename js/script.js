@@ -20,7 +20,9 @@ for (const [selector, attribute] of [["data-en", null], ["data-en-aria", "aria-l
 }
 
 const formMessages = {
-  draft: ["Conclua o envio no seu aplicativo de e-mail.", "Send the message from your email app."],
+  sending: ["Enviando sua mensagem…", "Sending your message…"],
+  success: ["Obrigado pelo contato! Sua mensagem foi recebida para envio.", "Thank you! Your message was accepted for delivery."],
+  error: ["Não foi possível confirmar o envio. Tente novamente em instantes.", "We couldn’t confirm your submission. Please try again in a moment."],
   required: ["Preencha este campo.", "Please fill in this field."],
   email: ["Informe um endereço de e-mail válido.", "Please enter a valid email address."]
 };
@@ -80,8 +82,9 @@ window.addEventListener("resize", updateNavigation);
 updateNavigation();
 
 form.noValidate = true;
-form.addEventListener("submit", event => {
+form.addEventListener("submit", async event => {
   event.preventDefault();
+  if (formState === "sending") return;
   for (const field of form.querySelectorAll("input, textarea")) {
     const error = !field.value.trim() ? "required" : field.validity.typeMismatch ? "email" : "";
     if (error) {
@@ -93,15 +96,29 @@ form.addEventListener("submit", event => {
       return;
     }
   }
-  const fields = new FormData(form);
-  const name = fields.get("name").trim();
-  const email = fields.get("email").trim();
-  const message = fields.get("message").trim().replace(/\r?\n/g, "\r\n");
-  const subject = english ? "Portfolio contact" : "Contato pelo portfólio";
-  const body = `${message}\r\n\r\n${name} <${email}>`;
-  formState = "draft";
+  const payload = Object.fromEntries(new FormData(form));
+  formState = "sending";
   updateStatus();
-  window.location.href = `${form.action}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  for (const control of form.elements) control.disabled = true;
+  try {
+    const response = await fetch(form.dataset.endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(20000)
+    });
+    const result = await response.json();
+    if (!response.ok || (result.success !== true && result.success !== "true")) {
+      throw new Error("Submission was not accepted");
+    }
+    form.reset();
+    formState = "success";
+  } catch {
+    formState = "error";
+  } finally {
+    for (const control of form.elements) control.disabled = false;
+    updateStatus();
+  }
 });
 form.addEventListener("input", event => {
   event.target.removeAttribute("aria-invalid");
