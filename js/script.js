@@ -96,16 +96,16 @@ form.addEventListener("submit", async event => {
       return;
     }
   }
-  const payload = Object.fromEntries(new FormData(form));
+  const payload = new URLSearchParams(new FormData(form));
   formState = "sending";
   updateStatus();
   for (const control of form.elements) control.disabled = true;
   try {
     const response = await fetch(form.dataset.endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(20000)
+      headers: { Accept: "application/json" },
+      body: payload,
+      signal: AbortSignal.timeout(60000)
     });
     const result = await response.json();
     if (!response.ok || (result.success !== true && result.success !== "true")) {
