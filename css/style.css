@@ -141,6 +141,8 @@ summary::-webkit-details-marker{display:none}
 .history dd strong{font-size:20px;letter-spacing:-.04em}
 .history dd span{color:var(--muted);font-size:14px;margin-top:3px}
 .history dd p{color:#c2c5ca;margin-top:12px}
+.contact-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
+.contact-links a{max-width:100%;overflow-wrap:anywhere;white-space:normal}
 .contact .primary{border-color:#6887b3}
 .contact{border-block:1px solid var(--rule);background:#1d1d1e}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}

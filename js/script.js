@@ -3,7 +3,6 @@ const menuButton = document.querySelector("#menu-toggle");
 const navigation = document.querySelector("#navigation");
 const form = document.querySelector("#contact-form");
 const statusLine = document.querySelector("#form-status");
-const submitButton = form.querySelector("button");
 const navLinks = [...navigation.querySelectorAll("a")];
 const sections = navLinks.map(link => document.querySelector(link.hash));
 let english = false;
@@ -21,9 +20,7 @@ for (const [selector, attribute] of [["data-en", null], ["data-en-aria", "aria-l
 }
 
 const formMessages = {
-  sending: ["Enviando sua mensagem…", "Sending your message…"],
-  success: ["Mensagem enviada. Obrigado pelo contato!", "Message sent. Thank you for getting in touch!"],
-  error: ["Falha no envio. Tente novamente ou entre em contato pelo LinkedIn.", "Your message could not be sent. Try again or contact me on LinkedIn."],
+  draft: ["Conclua o envio no seu aplicativo de e-mail.", "Send the message from your email app."],
   required: ["Preencha este campo.", "Please fill in this field."],
   email: ["Informe um endereço de e-mail válido.", "Please enter a valid email address."]
 };
@@ -83,9 +80,8 @@ window.addEventListener("resize", updateNavigation);
 updateNavigation();
 
 form.noValidate = true;
-form.addEventListener("submit", async event => {
+form.addEventListener("submit", event => {
   event.preventDefault();
-  if (submitButton.disabled) return;
   for (const field of form.querySelectorAll("input, textarea")) {
     const error = !field.value.trim() ? "required" : field.validity.typeMismatch ? "email" : "";
     if (error) {
@@ -97,30 +93,21 @@ form.addEventListener("submit", async event => {
       return;
     }
   }
-  formState = "sending";
+  const fields = new FormData(form);
+  const name = fields.get("name").trim();
+  const email = fields.get("email").trim();
+  const message = fields.get("message").trim().replace(/\r?\n/g, "\r\n");
+  const subject = english ? "Portfolio contact" : "Contato pelo portfólio";
+  const body = `${message}\r\n\r\n${name} <${email}>`;
+  formState = "draft";
   updateStatus();
-  submitButton.disabled = true;
-  try {
-    const response = await fetch(form.action, {
-      method: "POST", body: new FormData(form), headers: { Accept: "application/json" }
-    });
-    if (!response.ok) throw new Error("Submission failed");
-    form.reset();
-    formState = "success";
-  } catch {
-    formState = "error";
-  } finally {
-    submitButton.disabled = false;
-    updateStatus();
-  }
+  window.location.href = `${form.action}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 });
 form.addEventListener("input", event => {
   event.target.removeAttribute("aria-invalid");
   event.target.removeAttribute("aria-describedby");
-  if (!submitButton.disabled) {
-    formState = "";
-    updateStatus();
-  }
+  formState = "";
+  updateStatus();
 });
 
 // Draw at the element's physical resolution without an animation loop.
